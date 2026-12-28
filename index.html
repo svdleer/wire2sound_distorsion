@@ -9,7 +9,7 @@ code,pre{background:#f3f3f3;padding:3px 6px;border-radius:4px} pre{padding:14px;
 .card{border:1px solid #ddd;border-radius:8px;padding:16px;margin:16px 0}
 .bad{color:#a00}.good{color:#075}
 table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:8px;text-align:left}
-.columns{display:grid;grid-template-columns:1fr 1fr;gap:18px}.path{border:1px solid #ddd;border-radius:8px;padding:12px}.path h3{text-align:center;margin-top:0}.node{background:#eef4ff;border:1px solid #9ab6e8;border-radius:6px;padding:10px;text-align:center}.node.event{background:#fff3d8;border-color:#e0b44c}.node.end{background:#e7f6e9;border-color:#7ab783}.node small{color:#444}.arrow{text-align:center;font-size:24px;line-height:28px}.shared,.dbpath{margin-top:14px;padding:12px;border-radius:6px;background:#f3f3f3}.dbpath{background:#fff0f0;border:1px solid #e0aaaa}@media(max-width:700px){.columns{grid-template-columns:1fr}}
+.columns{display:grid;grid-template-columns:1fr 1fr;gap:18px}.path{border:1px solid #ddd;border-radius:8px;padding:12px}.path h3{text-align:center;margin-top:0}.node{background:#eef4ff;border:1px solid #9ab6e8;border-radius:6px;padding:10px;text-align:center}.node.event{background:#fff3d8;border-color:#e0b44c}.node.end{background:#e7f6e9;border-color:#7ab783}.node small{color:#444}.arrow{text-align:center;font-size:24px;line-height:28px}.shared,.dbpath{margin-top:14px;padding:12px;border-radius:6px;background:#f3f3f3}.dbpath{background:#fff0f0;border:1px solid #e0aaaa}.timeline{position:relative;margin:20px 0 8px;padding-left:92px}.timeline .axis{height:24px;border-bottom:1px solid #999;position:relative}.timeline .axis span{position:absolute;transform:translateX(-50%);font-size:12px;color:#555}.lane{height:42px;position:relative;border-bottom:1px solid #ddd}.lane b{position:absolute;left:-88px;top:12px;font-size:13px}.lane .seg{position:absolute;top:9px;height:24px;border-radius:5px;background:#bcd2f2;border:1px solid #759bd1;font-size:11px;text-align:center;line-height:24px;overflow:hidden;white-space:nowrap}.lane .dbseg{background:#f7d58b;border-color:#d0a33e}.lane .playseg{background:#b9e2bd;border-color:#72ae78}.lane .fault{position:absolute;left:60%;top:0;height:100%;border-left:3px dashed #c33;z-index:2}.lane .fault:after{content:'3 s codec/type transition';position:absolute;left:6px;top:1px;color:#a00;font-size:11px;white-space:nowrap}.recording{height:36px;position:relative;background:#eee;border:1px solid #ccc;border-radius:5px;margin:10px 0}.recording .burst{position:absolute;top:5px;height:24px;background:#7ab783;border-radius:4px}.recording .burst.late{background:#d88383}.recording-label{font-size:12px;color:#555}@media(max-width:700px){.columns{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -77,6 +77,17 @@ table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:8p
 </div>
 <div class="shared"><b>Shared resource:</b> <code>doorbell_ring.wav.g711</code> · G.711 μ-law payload · 8000 Hz</div>
 <div class="dbpath"><b>Metadata branch:</b> <code>ring_info</code> supplies ring type/path/size metadata. Missing table → <code>DB_RET_NO_RECORD</code> → wrong/default codec state is possible during the playback transition.</div>
+</div>
+<div class="card">
+<h2>Playback timeline</h2>
+<p>The red marker shows the modeled three-second decoder/type transition. The blue route is the event and audio path; the amber segment is the metadata lookup.</p>
+<div class="timeline">
+<div class="axis"><span style="left:0%">0 s</span><span style="left:20%">1 s</span><span style="left:40%">2 s</span><span style="left:60%">3 s</span><span style="left:80%">4 s</span><span style="left:100%">5 s</span></div>
+<div class="lane"><b>Firmware A</b><div class="seg" style="left:0%;width:12%">event</div><div class="seg dbseg" style="left:12%;width:24%">ring_info/type</div><div class="seg playseg" style="left:36%;width:64%">load → decode → DSP/playback</div><div class="fault"></div></div>
+<div class="lane"><b>Firmware B</b><div class="seg" style="left:0%;width:12%">event</div><div class="seg dbseg" style="left:12%;width:24%">ring_info/type</div><div class="seg playseg" style="left:36%;width:64%">load → decode → DSP/playback</div><div class="fault"></div></div>
+</div>
+<p class="recording-label">Field recording activity over 16 seconds. Green = normal-looking bursts; red = late changed-profile section.</p>
+<div class="recording"><div class="burst" style="left:6.9%;width:5%"></div><div class="burst" style="left:31%;width:4%"></div><div class="burst" style="left:65.8%;width:5%"></div><div class="burst late" style="left:82.5%;width:15%"></div></div>
 </div>
 <div class="card">
 <h2>Diagnosis</h2>
