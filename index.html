@@ -88,7 +88,7 @@ table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:8p
 </div>
 <div class="shared"><b>Correct firmware flow audio:</b><br><audio id="correctFlowAudio" controls src="audio/correct_firmware_flow_5s.wav"></audio><br><small>Clean decoder path for the complete five-second timeline.</small></div>
 <div class="shared"><b>Observed field flow audio:</b><br><audio id="observedFlowAudio" controls src="audio/field_recording_matched_5s.wav"></audio><br><small>Cut from the field recording at 10.000–15.000 seconds. The changed-profile section begins at 3.000 seconds.</small></div>
-<button class="sync-button" id="flowPlay">Play both matching flows</button><span class="sync-status" id="flowStatus"></span>
+<button class="sync-button" id="playCleanFlow">Play clean flow</button><button class="sync-button" id="playObservedFlow">Play observed flow</button><button class="sync-button" id="stopFlow">Stop</button><span class="sync-status" id="flowStatus"></span>
 <h3>Full field recording</h3>
 <p class="recording-label">The full recording remains available below for context. Its late changed-profile region begins around 12.9 seconds.</p>
 <div class="timeline" id="fieldTimeline">
@@ -126,30 +126,40 @@ function bindPlayhead(audioId, playheadId) {
 bindPlayhead('fieldAudio', 'fieldPlayhead');
 const correctFlow = document.getElementById('correctFlowAudio');
 const observedFlow = document.getElementById('observedFlowAudio');
-const flowPlay = document.getElementById('flowPlay');
+const playClean = document.getElementById('playCleanFlow');
+const playObserved = document.getElementById('playObservedFlow');
+const stopFlow = document.getElementById('stopFlow');
 const flowStatus = document.getElementById('flowStatus');
 const correctHead = document.getElementById('correctFlowPlayhead');
 const observedHead = document.getElementById('observedFlowPlayhead');
-if (correctFlow && observedFlow && flowPlay) {
-  let syncing = false;
+let activeFlow = null;
+if (correctFlow && observedFlow) {
   function updateFlow() {
-    const d = correctFlow.duration;
-    if (d && isFinite(d)) {
-      const pct = (100 * correctFlow.currentTime / d) + '%';
-      correctHead.style.left = pct;
-      observedHead.style.left = pct;
-    }
-    if (!syncing && Math.abs(observedFlow.currentTime - correctFlow.currentTime) > 0.04) {
-      syncing = true; observedFlow.currentTime = correctFlow.currentTime; syncing = false;
-    }
+    if (!activeFlow || !activeFlow.duration || !isFinite(activeFlow.duration)) return;
+    const pct = (100 * activeFlow.currentTime / activeFlow.duration) + '%';
+    correctHead.style.left = pct;
+    observedHead.style.left = pct;
   }
-  correctFlow.addEventListener('loadedmetadata', updateFlow);
+  function choose(audio, label) {
+    const other = audio === correctFlow ? observedFlow : correctFlow;
+    other.pause();
+    activeFlow = audio;
+    audio.currentTime = 0;
+    audio.play();
+    flowStatus.textContent = label + ' playing';
+    updateFlow();
+  }
   correctFlow.addEventListener('timeupdate', updateFlow);
+  observedFlow.addEventListener('timeupdate', updateFlow);
   correctFlow.addEventListener('seeking', updateFlow);
-  correctFlow.addEventListener('play', () => { observedFlow.currentTime=correctFlow.currentTime; observedFlow.play(); flowStatus.textContent='playing together'; });
-  correctFlow.addEventListener('pause', () => { observedFlow.pause(); flowStatus.textContent='paused'; });
-  flowPlay.addEventListener('click', () => { correctFlow.currentTime=0; observedFlow.currentTime=0; correctFlow.play(); observedFlow.play(); });
-  updateFlow();
+  observedFlow.addEventListener('seeking', updateFlow);
+  correctFlow.addEventListener('play', () => { observedFlow.pause(); activeFlow=correctFlow; flowStatus.textContent='clean flow playing'; });
+  observedFlow.addEventListener('play', () => { correctFlow.pause(); activeFlow=observedFlow; flowStatus.textContent='observed flow playing'; });
+  correctFlow.addEventListener('ended', () => { if (activeFlow===correctFlow) flowStatus.textContent='clean flow ended'; });
+  observedFlow.addEventListener('ended', () => { if (activeFlow===observedFlow) flowStatus.textContent='observed flow ended'; });
+  playClean.addEventListener('click', () => choose(correctFlow, 'clean flow'));
+  playObserved.addEventListener('click', () => choose(observedFlow, 'observed flow'));
+  stopFlow.addEventListener('click', () => { correctFlow.pause(); observedFlow.pause(); flowStatus.textContent='stopped'; });
 }
 </script>
 </body>
