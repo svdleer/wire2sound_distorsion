@@ -80,23 +80,22 @@ table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:8p
 </div>
 <div class="card">
 <h2>Playback timeline</h2>
-<p>Play either audio file. Its moving playhead shows the exact position on the matching timeline. The red marker is the suspected codec/type transition.</p>
-<h3>Firmware route and modeled 3-second transition</h3>
+<p>This is the matched five-second comparison. Both players use exactly five seconds of audio, so the playheads share the same timecode.</p>
 <div class="timeline" id="modelTimeline">
 <div class="axis"><span style="left:0%">0 s</span><span style="left:20%">1 s</span><span style="left:40%">2 s</span><span style="left:60%">3 s</span><span style="left:80%">4 s</span><span style="left:100%">5 s</span></div>
-<div class="lane"><b>Firmware A</b><div class="seg" style="left:0%;width:12%">event</div><div class="seg dbseg" style="left:12%;width:24%">ring_info/type</div><div class="seg playseg" style="left:36%;width:64%">load → decode → DSP/playback</div><div class="fault"></div><div class="playhead" id="modelPlayhead"></div></div>
-<div class="lane"><b>Firmware B</b><div class="seg" style="left:0%;width:12%">event</div><div class="seg dbseg" style="left:12%;width:24%">ring_info/type</div><div class="seg playseg" style="left:36%;width:64%">load → decode → DSP/playback</div><div class="fault"></div></div>
+<div class="lane"><b>Correct firmware</b><div class="seg" style="left:0%;width:12%">event</div><div class="seg dbseg" style="left:12%;width:24%">ring_info/type</div><div class="seg playseg" style="left:36%;width:64%">G.711 μ-law throughout</div><div class="playhead" id="correctFlowPlayhead"></div></div>
+<div class="lane"><b>Observed field</b><div class="seg" style="left:0%;width:12%">event</div><div class="seg dbseg" style="left:12%;width:24%">missing/wrong type</div><div class="seg playseg" style="left:36%;width:24%">clean decode</div><div class="seg" style="left:60%;width:40%;background:#d88383;border-color:#a44">wrong decoder</div><div class="fault"></div><div class="playhead" id="observedFlowPlayhead"></div></div>
 </div>
-<div class="shared"><b>Matched transition model:</b><br><audio id="modelAudio" controls src="audio/codec_transition_demo.wav"></audio><br><small>The playhead moves with this player. The red marker is at exactly 3.0 seconds.</small></div>
-<div class="shared"><b>Correct bundled source:</b><br><audio id="correctAudio" controls src="audio/firmware_b_correct_codec.wav"></audio><div class="miniAxis"><span>0 s</span><span>1.247 s</span></div><div class="miniTimeline"><div class="miniPlayhead" id="correctPlayhead"></div></div><small>This is the original decoded source without the modeled transition.</small></div>
-<div class="shared"><b>Timecode-matched comparison:</b><br><small>Both clips are exactly 1.247 seconds. The field clip is cut from the late changed-profile burst at 13.000 seconds.</small><div class="miniAxis"><span>0 s</span><span>0.5 s</span><span>1.0 s</span><span>1.247 s</span></div><div class="miniTimeline"><div class="miniPlayhead" id="abPlayhead"></div></div><div class="ab-grid"><div><b>Clean source</b><audio id="abClean" controls src="audio/firmware_b_correct_codec.wav"></audio></div><div><b>Recorded distorted clip</b><audio id="abField" controls src="audio/field_recording_aligned_1.247s.wav"></audio></div></div><button class="sync-button" id="abPlay">Play both from the beginning</button><span class="sync-status" id="abStatus"></span></div>
-<h3>Recorded field audio</h3>
-<p class="recording-label">This timeline uses the actual 15.721-second recording. The red region begins at approximately 12.9 seconds, where the measured profile changes.</p>
+<div class="shared"><b>Correct firmware flow audio:</b><br><audio id="correctFlowAudio" controls src="audio/correct_firmware_flow_5s.wav"></audio><br><small>Clean decoder path for the complete five-second timeline.</small></div>
+<div class="shared"><b>Observed field flow audio:</b><br><audio id="observedFlowAudio" controls src="audio/field_recording_matched_5s.wav"></audio><br><small>Cut from the field recording at 10.000–15.000 seconds. The changed-profile section begins at 3.000 seconds.</small></div>
+<button class="sync-button" id="flowPlay">Play both matching flows</button><span class="sync-status" id="flowStatus"></span>
+<h3>Full field recording</h3>
+<p class="recording-label">The full recording remains available below for context. Its late changed-profile region begins around 12.9 seconds.</p>
 <div class="timeline" id="fieldTimeline">
 <div class="axis"><span style="left:0%">0 s</span><span style="left:25%">4 s</span><span style="left:50%">8 s</span><span style="left:75%">12 s</span><span style="left:100%">16 s</span></div>
 <div class="lane"><b>recording</b><div class="recording"><div class="burst" style="left:6.9%;width:5%"></div><div class="burst" style="left:31%;width:4%"></div><div class="burst" style="left:65.8%;width:5%"></div><div class="burst late" style="left:82.05%;width:15.3%"></div></div><div class="playhead" id="fieldPlayhead"></div></div>
 </div>
-<div class="shared"><b>Recorded field audio:</b><br><audio id="fieldAudio" controls src="audio/field_recording.m4a"></audio><br><small>The playhead moves with the recording slider and aligns the late changed-profile section.</small></div>
+<div class="shared"><b>Full recorded field audio:</b><br><audio id="fieldAudio" controls src="audio/field_recording.m4a"></audio><br><small>The full field recording is not used for the synchronized five-second comparison.</small></div>
 </div>
 <div class="card">
 <h2>Diagnosis</h2>
@@ -124,28 +123,33 @@ function bindPlayhead(audioId, playheadId) {
   audio.addEventListener('ended', update);
   update();
 }
-bindPlayhead('modelAudio', 'modelPlayhead');
 bindPlayhead('fieldAudio', 'fieldPlayhead');
-bindPlayhead('correctAudio', 'correctPlayhead');
-const abClean = document.getElementById('abClean');
-const abField = document.getElementById('abField');
-const abPlay = document.getElementById('abPlay');
-const abStatus = document.getElementById('abStatus');
-const abHead = document.getElementById('abPlayhead');
-if (abClean && abField && abPlay) {
+const correctFlow = document.getElementById('correctFlowAudio');
+const observedFlow = document.getElementById('observedFlowAudio');
+const flowPlay = document.getElementById('flowPlay');
+const flowStatus = document.getElementById('flowStatus');
+const correctHead = document.getElementById('correctFlowPlayhead');
+const observedHead = document.getElementById('observedFlowPlayhead');
+if (correctFlow && observedFlow && flowPlay) {
   let syncing = false;
-  function updateAB() {
-    const d = abClean.duration;
-    if (d && isFinite(d)) abHead.style.left = (100 * abClean.currentTime / d) + '%';
-    if (!syncing && Math.abs(abField.currentTime - abClean.currentTime) > 0.04) {
-      syncing = true; abField.currentTime = abClean.currentTime; syncing = false;
+  function updateFlow() {
+    const d = correctFlow.duration;
+    if (d && isFinite(d)) {
+      const pct = (100 * correctFlow.currentTime / d) + '%';
+      correctHead.style.left = pct;
+      observedHead.style.left = pct;
+    }
+    if (!syncing && Math.abs(observedFlow.currentTime - correctFlow.currentTime) > 0.04) {
+      syncing = true; observedFlow.currentTime = correctFlow.currentTime; syncing = false;
     }
   }
-  abClean.addEventListener('timeupdate', updateAB);
-  abClean.addEventListener('seeking', updateAB);
-  abClean.addEventListener('play', () => { abField.currentTime = abClean.currentTime; abField.play(); abStatus.textContent='playing together'; });
-  abClean.addEventListener('pause', () => { abField.pause(); abStatus.textContent='paused'; });
-  abPlay.addEventListener('click', () => { abClean.currentTime=0; abField.currentTime=0; abClean.play(); abField.play(); });
+  correctFlow.addEventListener('loadedmetadata', updateFlow);
+  correctFlow.addEventListener('timeupdate', updateFlow);
+  correctFlow.addEventListener('seeking', updateFlow);
+  correctFlow.addEventListener('play', () => { observedFlow.currentTime=correctFlow.currentTime; observedFlow.play(); flowStatus.textContent='playing together'; });
+  correctFlow.addEventListener('pause', () => { observedFlow.pause(); flowStatus.textContent='paused'; });
+  flowPlay.addEventListener('click', () => { correctFlow.currentTime=0; observedFlow.currentTime=0; correctFlow.play(); observedFlow.play(); });
+  updateFlow();
 }
 </script>
 </body>
