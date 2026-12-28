@@ -1,0 +1,50 @@
+SCENARIO: missing-table
+  0.000  doorbell event received from MCU
+  0.010  indoor event handler selects doorbell ring resource
+  0.020  ring_info state: missing
+  0.021  SQL error: no such table: ring_info
+  0.022  DB_RET_NO_RECORD returned to ring-management path
+  0.030  decoder type falls through to default/header path
+  0.040  loadWavAudioDataFromRam(doorbell_ring)
+  0.050  scheduler enters playback transition
+  3.000  result: ring_info lookup fails; wrong/default decoder can be selected
+
+SCENARIO: correct-row
+  0.000  doorbell event received from MCU
+  0.010  indoor event handler selects doorbell ring resource
+  0.020  ring_info state: present
+  0.021  row returned: type=G711_U
+  0.030  decoder selected: G711 μ-law
+  0.040  loadWavAudioDataFromRam(doorbell_ring)
+  0.050  scheduler enters playback transition
+  3.000  result: ring metadata and decoder agree
+
+SCENARIO: wrong-type
+  0.000  doorbell event received from MCU
+  0.010  indoor event handler selects doorbell ring resource
+  0.020  ring_info state: present
+  0.021  row returned: type=G711_A
+  0.030  decoder selected: G711 A-law
+  0.040  loadWavAudioDataFromRam(doorbell_ring)
+  0.050  scheduler enters playback transition
+  3.000  result: row exists but decoder type does not match the μ-law payload
+
+SCENARIO: wrong-dir
+  0.000  doorbell event received from MCU
+  0.010  indoor event handler selects doorbell ring resource
+  0.020  ring_info state: present
+  0.021  row returned: type=G711_U dir=/home/app/ring
+  0.030  audio path lookup fails: expected /home/app/audio
+  0.040  loadWavAudioDataFromRam(doorbell_ring)
+  0.050  scheduler enters playback transition
+  3.000  result: metadata points at the wrong file directory
+
+SCENARIO: wrong-size
+  0.000  doorbell event received from MCU
+  0.010  indoor event handler selects doorbell ring resource
+  0.020  ring_info state: present
+  0.021  row returned: type=G711_U size=1
+  0.030  file metadata validation mismatch
+  0.040  loadWavAudioDataFromRam(doorbell_ring)
+  0.050  scheduler enters playback transition
+  3.000  result: metadata size does not match the audio file

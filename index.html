@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>two-wire indoor station Floor-Bell Emulator</title>
+<style>
+body{font:16px system-ui,sans-serif;max-width:980px;margin:40px auto;padding:0 20px;color:#222}
+code,pre{background:#f3f3f3;padding:3px 6px;border-radius:4px} pre{padding:14px;overflow:auto}
+.card{border:1px solid #ddd;border-radius:8px;padding:16px;margin:16px 0}
+.bad{color:#a00}.good{color:#075}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:8px;text-align:left}
+</style>
+</head>
+<body>
+<h1>two-wire indoor station floor-bell emulator</h1>
+<p>This is an offline showcase built from the extracted Firmware A and Firmware B firmware. It does not contact the indoor station.</p>
+<div class="card">
+<h2>Audio comparison</h2>
+<p>The bundled <code>doorbell_ring.wav.g711</code> is byte-identical in both packages. The payload is G.711 μ-law despite a PCM16-looking RIFF header.</p>
+<p>Correct decoded output:</p><audio controls src="audio/firmware_b_correct_codec.wav"></audio>
+<p>Wrong PCM16 fallback:</p><audio controls src="audio/wrong_codec_pcm16.wav"></audio>
+<p>Three-second codec transition model:</p><audio controls src="audio/codec_transition_demo.wav"></audio>
+</div>
+<div class="card">
+<h2>Emulated flow</h2>
+<pre>doorbell event
+  → ring_info lookup
+  → ring type / codec selection
+  → audio loader
+  → decoder setup
+  → playback scheduler
+  → DSP playback command</pre>
+</div>
+<div class="card">
+<h2>Scenarios</h2>
+<table><tr><th>Scenario</th><th>Expected result</th></tr>
+<tr><td class="bad">Missing ring_info</td><td>SQL failure; default/wrong decoder path can be selected</td></tr>
+<tr><td class="good">Correct row</td><td>G.711 μ-law metadata matches the payload</td></tr>
+<tr><td class="bad">Wrong type</td><td>Codec mismatch, potentially distorted playback</td></tr>
+<tr><td class="bad">Wrong directory</td><td>Audio path lookup fails</td></tr>
+<tr><td class="bad">Wrong size</td><td>Metadata/file validation can fail</td></tr>
+</table>
+</div>
+<div class="card">
+<h2>Diagnosis</h2>
+<p>The audio resource is not corrupt and did not change between firmware versions. The concrete database failure is the missing <code>ring_info</code> table. The recorded M4A contains a late codec/profile transition consistent with the ring type being missing or changed during playback.</p>
+<p>Full report: <a href="floorbell-flow-diff.md">floorbell-flow-diff.md</a><br>
+Recording analysis: <a href="doorbell-recording-analysis.md">doorbell-recording-analysis.md</a><br>
+Wrong-row test: <a href="ring_info-wrong-row-test.md">ring_info-wrong-row-test.md</a></p>
+</div>
+</body>
+</html>
