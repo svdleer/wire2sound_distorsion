@@ -9,6 +9,7 @@ code,pre{background:#f3f3f3;padding:3px 6px;border-radius:4px} pre{padding:14px;
 .card{border:1px solid #ddd;border-radius:8px;padding:16px;margin:16px 0}
 .bad{color:#a00}.good{color:#075}
 table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:8px;text-align:left}
+.columns{display:grid;grid-template-columns:1fr 1fr;gap:18px}.path{border:1px solid #ddd;border-radius:8px;padding:12px}.path h3{text-align:center;margin-top:0}.node{background:#eef4ff;border:1px solid #9ab6e8;border-radius:6px;padding:10px;text-align:center}.node.event{background:#fff3d8;border-color:#e0b44c}.node.end{background:#e7f6e9;border-color:#7ab783}.node small{color:#444}.arrow{text-align:center;font-size:24px;line-height:28px}.shared,.dbpath{margin-top:14px;padding:12px;border-radius:6px;background:#f3f3f3}.dbpath{background:#fff0f0;border:1px solid #e0aaaa}@media(max-width:700px){.columns{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -42,11 +43,50 @@ table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:8p
 </table>
 </div>
 <div class="card">
+<h2>Firmware path comparison</h2>
+<p>The source audio is shared. The function addresses differ because the binaries moved, but the visible path remains structurally comparable.</p>
+<div class="columns">
+<div class="path">
+<h3>Firmware A</h3>
+<div class="node event">Doorbell event<br><small>FUN_000f76d0</small></div>
+<div class="arrow">↓</div>
+<div class="node">Playback scheduler<br><small>FUN_000297cc</small></div>
+<div class="arrow">↓</div>
+<div class="node">Audio loader<br><small>FUN_00037c7c</small></div>
+<div class="arrow">↓</div>
+<div class="node">Decoder setup<br><small>FUN_0004d7c8</small></div>
+<div class="arrow">↓</div>
+<div class="node">DSP wrapper<br><small>FUN_0004b258</small></div>
+<div class="arrow">↓</div>
+<div class="node end">Command queue<br><small>FUN_00486e88 → FUN_00486958</small></div>
+</div>
+<div class="path">
+<h3>Firmware B</h3>
+<div class="node event">Doorbell event<br><small>FUN_0015cb54</small></div>
+<div class="arrow">↓</div>
+<div class="node">Playback scheduler<br><small>FUN_0005abfc</small></div>
+<div class="arrow">↓</div>
+<div class="node">Audio loader<br><small>FUN_0006cc68</small></div>
+<div class="arrow">↓</div>
+<div class="node">Decoder setup<br><small>FUN_00088b08</small></div>
+<div class="arrow">↓</div>
+<div class="node">DSP wrapper<br><small>FUN_00085ad0</small></div>
+<div class="arrow">↓</div>
+<div class="node end">Command queue<br><small>FUN_005764b0 → FUN_00575e3c</small></div>
+</div>
+</div>
+<div class="shared"><b>Shared resource:</b> <code>doorbell_ring.wav.g711</code> · G.711 μ-law payload · 8000 Hz</div>
+<div class="dbpath"><b>Metadata branch:</b> <code>ring_info</code> supplies ring type/path/size metadata. Missing table → <code>DB_RET_NO_RECORD</code> → wrong/default codec state is possible during the playback transition.</div>
+</div>
+<div class="card">
 <h2>Diagnosis</h2>
-<p>The audio resource is not corrupt and did not change between firmware versions. The concrete database failure is the missing <code>ring_info</code> table. The recorded M4A contains a late codec/profile transition consistent with the ring type being missing or changed during playback.</p>
-<p>Full report: <a href="floorbell-flow-diff.md">floorbell-flow-diff.md</a><br>
-Recording analysis: <a href="doorbell-recording-analysis.md">doorbell-recording-analysis.md</a><br>
-Wrong-row test: <a href="ring_info-wrong-row-test.md">ring_info-wrong-row-test.md</a></p>
+<p>The audio resource is not corrupt and did not change between firmware versions. The concrete database failure is the missing <code>ring_info</code> table. The recorded field audio contains a late codec/profile transition consistent with the ring type being missing or changed during playback.</p>
+<p>Reports (Markdown, rendered by GitHub):<br>
+<a href="reports/floorbell-flow-diff.md">Flow and diagnosis</a><br>
+<a href="reports/codec-transition-flow.md">Codec-transition model</a><br>
+<a href="reports/doorbell-recording-analysis.md">Field-recording analysis</a><br>
+<a href="reports/ring_info-flow-test.md">ring_info flow test</a><br>
+<a href="reports/ring_info-wrong-row-test.md">Wrong-row test</a></p>
 </div>
 </body>
 </html>
